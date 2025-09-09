@@ -2,10 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Round } from '../round/round.model';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateRoundDto } from './dto/round.model.dto';
+import { UserMatchService } from '../user_match/userMatch.service';
 
 @Injectable()
 export class RoundService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly userMatchService: UserMatchService,
+  ) {}
 
   async getHistoryByUserMatch(userMatchId: number): Promise<Round[]> {
     return this.prisma.round.findMany({
@@ -15,13 +19,7 @@ export class RoundService {
   }
 
   async createRound(createRound: CreateRoundDto): Promise<Round> {
-    const userMatchExists = await this.prisma.user_match.findUnique({
-      where: { id: createRound.user_match_id },
-    });
-
-    if (!userMatchExists) {
-      throw new NotFoundException('User match not found');
-    }
+    await this.userMatchService.existsorFail(createRound.user_match_id);
 
     return await this.prisma.round.create({
       data: {

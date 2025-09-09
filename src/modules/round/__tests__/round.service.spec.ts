@@ -3,11 +3,11 @@ import { Round } from '../round.model';
 import { CreateRoundDto } from '../dto/round.model.dto';
 import { RoundService } from '../round.service';
 import { PrismaService } from '../../../database/prisma.service';
+import { UserMatchService } from '../../user_match/userMatch.service';
 
 describe('RoundService', () => {
   let service: RoundService;
 
-  // Mock do PrismaService com Jest.fn()
   const prismaMock = {
     round: {
       findMany: jest.fn(),
@@ -18,14 +18,16 @@ describe('RoundService', () => {
     },
   };
 
+  const userMatchServiceMock = {
+    existsorFail: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RoundService,
-        {
-          provide: PrismaService,
-          useValue: prismaMock,
-        },
+        { provide: PrismaService, useValue: prismaMock },
+        { provide: UserMatchService, useValue: userMatchServiceMock },
       ],
     }).compile();
 
@@ -66,7 +68,7 @@ describe('RoundService', () => {
       updated_at: new Date(),
     };
 
-    prismaMock.user_match.findUnique.mockResolvedValue({ id: 1 });
+    userMatchServiceMock.existsorFail.mockResolvedValue(undefined); // 🔹 Mock do UserMatchService
     prismaMock.round.create.mockResolvedValue(savedEntity);
 
     const result = await service.createRound(roundData);

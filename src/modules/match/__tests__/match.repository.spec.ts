@@ -5,7 +5,6 @@ import { NotFoundException } from '@nestjs/common';
 import { CreateMatchDto } from '../dto/create-match.dto';
 import { MatchStatus } from '../match.model';
 
-// simulamos o PrismaService completo apenas com o que precisamos, e forçamos o tipo
 const mockPrismaService = {
   match: {
     findUnique: jest.fn(),
@@ -184,7 +183,6 @@ describe('MatchRepository', () => {
       );
     });
 
-    // --- findById: quando prisma retorna users: undefined → players: []
     it('findById → mapeia players como [] quando users vem undefined', async () => {
       const prismaMatchNoUsers: any = {
         id: 'id-1',

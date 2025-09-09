@@ -4,4 +4,3 @@ export class DeclareUnoDto {
   @IsString()
   userId: string;
 }
-

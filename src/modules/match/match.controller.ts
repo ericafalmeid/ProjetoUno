@@ -8,14 +8,17 @@ import {
   HttpStatus,
   BadRequestException,
   NotFoundException,
+  UseGuards,
 } from '@nestjs/common';
 import { MatchService } from './match.service';
-import { Match, Player, Card } from './match.model';
+import { Match, Player, Card, MatchStatus } from './match.model';
 import { CreateMatchDto } from './dto/create-match.dto';
 import { AddPlayerDto } from './dto/add-player.dto';
 import { PlayCardDto } from './dto/play-card.dto';
 import { DrawCardDto } from './dto/draw-card.dto';
 import { DeclareUnoDto } from './dto/declare-uno.dto';
+import { ChallengeUnoDto } from './dto/challenge-uno.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 class LeaveMatchDto {
   userId!: string;
@@ -25,15 +28,15 @@ class LeaveMatchDto {
 export class MatchController {
   constructor(private readonly matchService: MatchService) {}
 
-  /** Cria nova partida */
+  @UseGuards(JwtAuthGuard)
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async createMatch(@Body() dto: CreateMatchDto): Promise<Match> {
     return this.matchService.createMatch(dto);
   }
 
-  /** Adiciona jogador */
   @Post(':id/player')
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async addPlayer(
     @Param('id') matchId: string,
@@ -48,7 +51,7 @@ export class MatchController {
     }
   }
 
-  /** Inicia partida */
+  @UseGuards(JwtAuthGuard)
   @Post(':id/start')
   @HttpCode(HttpStatus.NO_CONTENT)
   async startMatch(@Param('id') matchId: string): Promise<void> {
@@ -61,7 +64,7 @@ export class MatchController {
     }
   }
 
-  /** Joga carta */
+  @UseGuards(JwtAuthGuard)
   @Post(':id/playCard')
   @HttpCode(HttpStatus.NO_CONTENT)
   async playCard(
@@ -82,23 +85,22 @@ export class MatchController {
     }
   }
 
-  /** Compra 1 carta (body { userId }) */
+  @UseGuards(JwtAuthGuard)
   @Post(':id/drawCard')
-  @HttpCode(HttpStatus.NO_CONTENT)
   async drawCard(
     @Param('id') matchId: string,
     @Body() dto: DrawCardDto,
-  ): Promise<void> {
+  ): Promise<Card[]> {
     const match = await this.matchService.findMatchById(matchId);
     try {
-      this.matchService.drawCard(match, dto.userId);
+      return this.matchService.drawCard(match, dto.userId);
     } catch (e: any) {
       if (e instanceof NotFoundException) throw e;
       throw new BadRequestException(e.message);
     }
   }
 
-  /** Declara UNO (body { userId }) */
+  @UseGuards(JwtAuthGuard)
   @Post(':id/declareUno')
   @HttpCode(HttpStatus.NO_CONTENT)
   async declareUno(
@@ -114,7 +116,29 @@ export class MatchController {
     }
   }
 
-  /** Sair do jogo (body { userId }) */
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/challenge-uno')
+  @HttpCode(HttpStatus.OK)
+  async challengeUno(
+    @Param('id') matchId: string,
+    @Body() dto: ChallengeUnoDto,
+  ): Promise<{ message: string; nextPlayer?: string }> {
+    try {
+      const match = await this.matchService.findMatchById(matchId);
+      return this.matchService.challengeUno(
+        match,
+        dto.challenger,
+        dto.challengedPlayer,
+      );
+    } catch (e: any) {
+      if (e instanceof NotFoundException) throw e;
+      throw new BadRequestException({
+        message: e.message,
+      });
+    }
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post(':id/leave')
   @HttpCode(HttpStatus.NO_CONTENT)
   async leaveMatch(
@@ -129,7 +153,7 @@ export class MatchController {
     }
   }
 
-  /** Terminar jogo (retorna Match) */
+  @UseGuards(JwtAuthGuard)
   @Post(':id/finish')
   @HttpCode(HttpStatus.OK)
   async finishMatch(@Param('id') matchId: string): Promise<Match> {
@@ -141,54 +165,38 @@ export class MatchController {
     }
   }
 
-  /** Status completo da partida */
+  @UseGuards(JwtAuthGuard)
   @Get(':id')
   async getMatch(@Param('id') matchId: string): Promise<Match> {
     return this.matchService.findMatchById(matchId);
   }
 
-  /** Status básico da partida */
-  @Get(':id/status')
-  async getMatchStatus(@Param('id') matchId: string): Promise<Match> {
-    return this.matchService.findMatchById(matchId);
-  }
-
-  /** Estado atual do jogo (topo, jogador da vez, etc.) */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/state')
   async getState(@Param('id') matchId: string) {
     return this.matchService.getGameState(matchId);
   }
 
-  /** Lista jogadores */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/players')
   async listPlayers(@Param('id') matchId: string): Promise<Player[]> {
     const match = await this.matchService.findMatchById(matchId);
     return match.players;
   }
 
-  /** Mão de um jogador específico */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/hand/:userId')
   async getHand(
     @Param('id') matchId: string,
     @Param('userId') userId: string,
   ): Promise<Card[]> {
     const match = await this.matchService.findMatchById(matchId);
-    const p = match.players.find(x => x.userId === userId);
+    const p = match.players.find((x) => x.userId === userId);
     if (!p) throw new NotFoundException('Jogador não encontrado');
     return p.hand;
   }
 
-  /** Cartas jogáveis (por usuário) */
-  @Get(':id/playable/:userId')
-  async getPlayable(
-    @Param('id') matchId: string,
-    @Param('userId') userId: string,
-  ): Promise<Card[]> {
-    const match = await this.matchService.findMatchById(matchId);
-    return this.matchService.getPlayableCards(match, userId);
-  }
-
-  /** Verifica vez (true/false) */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/isTurn/:userId')
   async isPlayerTurn(
     @Param('id') matchId: string,
@@ -198,25 +206,62 @@ export class MatchController {
     return { yourTurn: this.matchService.isPlayerTurn(match, userId) };
   }
 
-  /** Jogador atual da vez */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/currentPlayer')
   async getCurrentPlayer(@Param('id') matchId: string): Promise<Player> {
     const match = await this.matchService.findMatchById(matchId);
     return this.matchService.getCurrentPlayer(match);
   }
 
-  /** Carta do topo da pilha de descarte */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/topDiscard')
   async getTopDiscard(@Param('id') matchId: string): Promise<Card | null> {
     const match = await this.matchService.findMatchById(matchId);
     return this.matchService.getTopDiscardCard(match);
   }
 
-  /** Cartas válidas para o jogador da vez */
+  @UseGuards(JwtAuthGuard)
   @Get(':id/current/validCards')
   async getCurrentValidCards(@Param('id') matchId: string): Promise<Card[]> {
     const match = await this.matchService.findMatchById(matchId);
     return this.matchService.getCurrentPlayerValidCards(match);
   }
-}
 
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/game-result')
+  async getGameResult(@Param('id') matchId: string): Promise<{
+    message: string;
+    scores: Record<string, number>;
+  }> {
+    const match = await this.matchService.findMatchById(matchId);
+    const scores = this.matchService.calculateFinalScores(match);
+
+    if (match.status === MatchStatus.FINISHED) {
+      const winner = match.players.find((p) => p.hand.length === 0);
+      return {
+        message: winner
+          ? `${winner.userId} has won the game!`
+          : 'Game finished!',
+        scores,
+      };
+    }
+    return {
+      message: 'Current scores for the ongoing match.',
+      scores,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/history')
+  getGameHistory(@Param('id') matchId: string): {
+    history: Array<{ player: string; action: string }>;
+  } {
+    const history = this.matchService.getGameHistory(matchId);
+    return {
+      history: history.map((action) => ({
+        player: action.player,
+        action: action.action,
+      })),
+    };
+  }
+}

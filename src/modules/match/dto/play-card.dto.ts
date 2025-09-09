@@ -12,4 +12,3 @@ export class PlayCardDto {
   @IsIn(['RED', 'YELLOW', 'GREEN', 'BLUE'])
   chosenColor?: 'RED' | 'YELLOW' | 'GREEN' | 'BLUE';
 }
-

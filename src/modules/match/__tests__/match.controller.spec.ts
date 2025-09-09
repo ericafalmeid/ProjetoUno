@@ -19,14 +19,19 @@ import {
   Player,
   Card,
 } from '../match.model';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { TokenBlocklistService } from '../../auth/blocklist/token-blocklist.service';
 
 describe('MatchController (e2e)', () => {
   let app: INestApplication;
   let service: Partial<Record<keyof MatchService, jest.Mock>>;
+  const token = 'fake-jwt-token';
+  const mockJwtAuthGuard = {
+    canActivate: jest.fn(() => true),
+  };
 
   beforeAll(async () => {
     service = {
-      
       createMatch: jest.fn<Promise<Match>, [CreateMatchDto]>(),
       findMatchById: jest.fn<Promise<Match>, [string]>(),
       addPlayer: jest.fn<Promise<void>, [Match, string, boolean]>(),
@@ -36,8 +41,6 @@ describe('MatchController (e2e)', () => {
       declareUno: jest.fn<void, [Match, string]>(),
       getPlayableCards: jest.fn<Card[], [Match, string]>(),
       isPlayerTurn: jest.fn<boolean, [Match, string]>(),
-
-    
       leaveMatch: jest.fn<Promise<void>, [string, string]>(),
       finishMatch: jest.fn<Promise<Match>, [string]>(),
       getGameState: jest.fn<Promise<any>, [string]>(),
@@ -48,8 +51,17 @@ describe('MatchController (e2e)', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MatchController],
-      providers: [{ provide: MatchService, useValue: service }],
-    }).compile();
+      providers: [
+        { provide: MatchService, useValue: service },
+        {
+          provide: TokenBlocklistService,
+          useValue: { isBlocklisted: () => false },
+        },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue(mockJwtAuthGuard)
+      .compile();
 
     app = module.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
@@ -75,23 +87,8 @@ describe('MatchController (e2e)', () => {
     hands: {},
   };
 
-  // ---  GET /:id/status
-  it('GET /api/match/:id/status → 200 e payload básico', () => {
-    (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
+  const authHeader = `Bearer ${token}`;
 
-    return request(app.getHttpServer())
-      .get('/api/match/1/status')
-      .expect(200)
-      .expect((res) => {
-        expect(res.body.id).toBe(dummyMatch.id);
-        expect(res.body.status).toBe(dummyMatch.status);
-        expect(res.body.max_players).toBe(dummyMatch.max_players);
-        expect(res.body.createdAt).toBe(dummyMatch.createdAt.toISOString());
-        expect(res.body.updatedAt).toBe(dummyMatch.updatedAt.toISOString());
-      });
-  });
-
-  // ---  try/catch em addPlayer
   it('POST /api/match/:id/player → 404 quando service.addPlayer lança NotFound', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.addPlayer as jest.Mock).mockRejectedValue(
@@ -100,6 +97,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/player')
+      .set('Authorization', authHeader)
       .send({ userId: 'u', isOwner: false } as AddPlayerDto)
       .expect(404);
   });
@@ -110,12 +108,12 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/player')
+      .set('Authorization', authHeader)
       .send({ userId: 'u', isOwner: false } as AddPlayerDto)
       .expect(400)
       .expect((res) => expect(res.body.message).toContain('bad'));
   });
 
-  // --- try/catch em playCard
   it('POST /api/match/:id/playCard → 404 quando service.playCard lança NotFound', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.playCard as jest.Mock).mockRejectedValue(
@@ -124,6 +122,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/playCard')
+      .set('Authorization', authHeader)
       .send({ userId: 'u', cardId: 5 } as PlayCardDto)
       .expect(404);
   });
@@ -134,12 +133,12 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/playCard')
+      .set('Authorization', authHeader)
       .send({ userId: 'u', cardId: 5 } as PlayCardDto)
       .expect(400)
       .expect((res) => expect(res.body.message).toContain('bad'));
   });
 
-  // ---  try/catch em drawCard
   it('POST /api/match/:id/drawCard → 404 quando service.drawCard lança NotFound', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.drawCard as jest.Mock).mockImplementation(() => {
@@ -148,6 +147,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/drawCard')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' } as DrawCardDto)
       .expect(404);
   });
@@ -160,12 +160,12 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/drawCard')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' } as DrawCardDto)
       .expect(400)
       .expect((res) => expect(res.body.message).toContain('bad'));
   });
 
-  // --- try/catch em declareUno
   it('POST /api/match/:id/declareUno → 404 quando service.declareUno lança NotFound', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.declareUno as jest.Mock).mockImplementation(() => {
@@ -174,6 +174,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/declareUno')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' } as DeclareUnoDto)
       .expect(404);
   });
@@ -186,19 +187,22 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/declareUno')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' } as DeclareUnoDto)
       .expect(400)
       .expect((res) => expect(res.body.message).toContain('bad'));
   });
 
-  // ---  404 do GET /hand/:userId
   it('GET /api/match/:id/hand/:userId → 404 quando jogador não está na partida', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue({
       ...dummyMatch,
       players: [],
     } as Match);
 
-    return request(app.getHttpServer()).get('/api/match/1/hand/u').expect(404);
+    return request(app.getHttpServer())
+      .get('/api/match/1/hand/u')
+      .set('Authorization', authHeader)
+      .expect(404);
   });
 
   it('POST /api/match → 201', () => {
@@ -206,6 +210,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match')
+      .set('Authorization', authHeader)
       .send({ password: 'p', max_players: 4 } as CreateMatchDto)
       .expect(201)
       .expect((res) =>
@@ -219,11 +224,11 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/player')
+      .set('Authorization', authHeader)
       .send({ userId: 'u', isOwner: false } as AddPlayerDto)
       .expect(204);
   });
 
-  // start: erro e sucesso
   it('POST /api/match/:id/start → 400 on error', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.startMatch as jest.Mock).mockRejectedValue(
@@ -232,6 +237,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/start')
+      .set('Authorization', authHeader)
       .expect(400)
       .expect((res) =>
         expect(res.body.message).toContain('Partida já foi iniciada'),
@@ -242,7 +248,10 @@ describe('MatchController (e2e)', () => {
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.startMatch as jest.Mock).mockResolvedValue(undefined);
 
-    return request(app.getHttpServer()).post('/api/match/1/start').expect(204);
+    return request(app.getHttpServer())
+      .post('/api/match/1/start')
+      .set('Authorization', authHeader)
+      .expect(204);
   });
 
   it('POST /api/match/:id/playCard → 204', () => {
@@ -251,18 +260,24 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/playCard')
+      .set('Authorization', authHeader)
       .send({ userId: 'u', cardId: 5, chosenColor: 'RED' } as PlayCardDto)
       .expect(204);
   });
 
-  it('POST /api/match/:id/drawCard → 204', () => {
+  it('POST /api/match/:id/drawCard → 201 e retorna um array de cartas', () => {
+    const mockCards: Card[] = [{ id: 1, value: 1, color: 'RED' }];
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
-    (service.drawCard as jest.Mock).mockImplementation(() => {});
+    (service.drawCard as jest.Mock).mockReturnValue(mockCards);
 
     return request(app.getHttpServer())
       .post('/api/match/1/drawCard')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' } as DrawCardDto)
-      .expect(204);
+      .expect(201)
+      .expect((res) => {
+        expect(res.body).toEqual(mockCards);
+      });
   });
 
   it('POST /api/match/:id/declareUno → 204', () => {
@@ -271,17 +286,17 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/declareUno')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' } as DeclareUnoDto)
       .expect(204);
   });
-
-  
 
   it('POST /api/match/:id/leave → 204', () => {
     (service.leaveMatch as jest.Mock).mockResolvedValue(undefined);
 
     return request(app.getHttpServer())
       .post('/api/match/1/leave')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' })
       .expect(204);
   });
@@ -293,6 +308,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/leave')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' })
       .expect(404);
   });
@@ -302,6 +318,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/leave')
+      .set('Authorization', authHeader)
       .send({ userId: 'u' })
       .expect(400)
       .expect((res) => expect(res.body.message).toContain('bad'));
@@ -315,6 +332,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/finish')
+      .set('Authorization', authHeader)
       .expect(200)
       .expect((res) => expect(res.body.status).toBe(MatchStatus.FINISHED));
   });
@@ -324,6 +342,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .post('/api/match/1/finish')
+      .set('Authorization', authHeader)
       .expect(400)
       .expect((res) => expect(res.body.message).toContain('bad'));
   });
@@ -343,17 +362,24 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1/state')
+      .set('Authorization', authHeader)
       .expect(200)
       .expect((res) => expect(res.body).toMatchObject(state));
   });
 
   it('GET /api/match/:id/currentPlayer → 200', () => {
-    const player: Player = { userId: 'u', hand: [], spokeUno: false, isOwner: false };
+    const player: Player = {
+      userId: 'u',
+      hand: [],
+      spokeUno: false,
+      isOwner: false,
+    };
     (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
     (service.getCurrentPlayer as jest.Mock).mockReturnValue(player);
 
     return request(app.getHttpServer())
       .get('/api/match/1/currentPlayer')
+      .set('Authorization', authHeader)
       .expect(200, player);
   });
 
@@ -364,6 +390,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1/topDiscard')
+      .set('Authorization', authHeader)
       .expect(200, top);
   });
 
@@ -374,6 +401,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1/current/validCards')
+      .set('Authorization', authHeader)
       .expect(200, valids);
   });
 
@@ -382,6 +410,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1')
+      .set('Authorization', authHeader)
       .expect(200)
       .expect((res) => {
         expect(res.body.id).toBe(dummyMatch.id);
@@ -412,6 +441,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1/players')
+      .set('Authorization', authHeader)
       .expect(200, players);
   });
 
@@ -424,17 +454,8 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1/hand/u')
+      .set('Authorization', authHeader)
       .expect(200, [card]);
-  });
-
-  it('GET /api/match/:id/playable/:userId → 200', () => {
-    const playable: Card[] = [{ id: 2, color: 'BLUE' as 'BLUE', value: 3 }];
-    (service.findMatchById as jest.Mock).mockResolvedValue(dummyMatch);
-    (service.getPlayableCards as jest.Mock).mockReturnValue(playable);
-
-    return request(app.getHttpServer())
-      .get('/api/match/1/playable/u')
-      .expect(200, playable);
   });
 
   it('GET /api/match/:id/isTurn/:userId → 200', () => {
@@ -443,6 +464,7 @@ describe('MatchController (e2e)', () => {
 
     return request(app.getHttpServer())
       .get('/api/match/1/isTurn/u')
+      .set('Authorization', authHeader)
       .expect(200, { yourTurn: true });
   });
 });

@@ -8,11 +8,11 @@ import { randomUUID } from 'crypto';
 export class MatchRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Gera código 6 chars A-Z/0-9 */
   private generateMatchCode(): string {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let r = '';
-    for (let i = 0; i < 6; i++) r += chars.charAt(Math.floor(Math.random() * chars.length));
+    for (let i = 0; i < 6; i++)
+      r += chars.charAt(Math.floor(Math.random() * chars.length));
     return r;
   }
 
@@ -29,7 +29,6 @@ export class MatchRepository {
     return code;
   }
 
-  /** Cria nova partida */
   async create(createMatchDto: CreateMatchDto): Promise<Match> {
     const id = randomUUID();
     const code = await this.generateUniqueCode();
@@ -43,7 +42,7 @@ export class MatchRepository {
         status: MatchStatus.WAITING,
         max_players: createMatchDto.max_players ?? 4,
         created_at: now,
-        updated_at: now,            
+        updated_at: now,
       },
       include: {
         users: { include: { user: true } },
@@ -53,40 +52,35 @@ export class MatchRepository {
     return this.mapPrismaToMatch(created);
   }
 
-  /** Busca por id */
   async findById(id: string): Promise<Match> {
     const match = await this.prisma.match.findUnique({
       where: { id },
       include: { users: { include: { user: true } } },
     });
-    if (!match) throw new NotFoundException('Partida não encontrada');
+    if (!match) throw new NotFoundException('Match not found');
     return this.mapPrismaToMatch(match);
   }
 
-  /** Busca por código */
   async findByCode(code: string): Promise<Match> {
     const match = await this.prisma.match.findUnique({
       where: { code },
       include: { users: { include: { user: true } } },
     });
-    if (!match) throw new NotFoundException('Partida não encontrada');
+    if (!match) throw new NotFoundException('Match not found');
     return this.mapPrismaToMatch(match);
   }
 
-  /**
-   * Atualiza a partida (mantém assinatura usada nos testes/service)
-   * Observação: incluímos finished_at mesmo que seja undefined
-   * e sempre setamos updated_at para passar no toHaveBeenCalledWith.
-   */
   async update(
     id: string,
-    data: Partial<Pick<Match, 'status' | 'started_at' | 'finished_at'>> & { updatedAt?: Date }
+    data: Partial<Pick<Match, 'status' | 'started_at' | 'finished_at'>> & {
+      updatedAt?: Date;
+    },
   ): Promise<Match> {
     const prismaData = {
       status: data.status,
       started_at: data.started_at,
       finished_at: data.finished_at, // <- inclui mesmo undefined p/ bater com o expect
-      updated_at: data.updatedAt ?? new Date(), // <- sempre manda updated_at
+      updated_at: data.updatedAt ?? new Date(),
     };
 
     const updated = await this.prisma.match.update({
@@ -98,11 +92,10 @@ export class MatchRepository {
     return this.mapPrismaToMatch(updated);
   }
 
-  /** (Opcional) utilizado pelo service quando disponível */
   async updateMatchStatus(
     id: string,
     status: MatchStatus,
-    when: Date
+    when: Date,
   ): Promise<void> {
     await this.prisma.match.update({
       where: { id },
@@ -114,8 +107,11 @@ export class MatchRepository {
     });
   }
 
-  /** Relacionamento usuário x partida */
-  async addPlayer(matchId: string, userId: string, isOwner = false): Promise<void> {
+  async addPlayer(
+    matchId: string,
+    userId: string,
+    isOwner = false,
+  ): Promise<void> {
     await this.prisma.user_match.create({
       data: { user_id: userId, match_id: matchId, owner: isOwner },
     });
@@ -127,7 +123,6 @@ export class MatchRepository {
     });
   }
 
- 
   private mapPrismaToMatch(prismaMatch: any): Match {
     return {
       id: prismaMatch.id,

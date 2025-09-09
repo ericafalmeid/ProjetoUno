@@ -1,23 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { CARDS } from './cards.enum';
 import { Card } from './card.model';
+import { Maybe } from 'src/common/maybe/maybe';
+import { just } from 'src/common/maybe/just';
+import { nothing } from 'src/common/maybe/nothing';
 
 @Injectable()
 export class CardService {
-  public getCardKeyById(id: number): string | undefined {
+  public getCardKeyById(id: number): Maybe<string> {
     for (const [key, value] of Object.entries(CARDS)) {
       if (value.id == id) {
-        return key;
+        return just(key);
       }
     }
+    return nothing();
   }
 
-  public getCardValueById(id: number): Card | undefined {
+  public getCardValueById(id: number): Maybe<Card> {
     for (const value of Object.values(CARDS)) {
       if (value.id == id) {
-        return value;
+        return just(value);
       }
     }
+    return nothing();
   }
 
   public shuffleCards(cards: Card[]): void {

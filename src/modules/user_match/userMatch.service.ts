@@ -32,4 +32,11 @@ export class UserMatchService {
 
     return userMatch;
   }
+
+  async existsorFail(id: number): Promise<void> {
+    const exists = await this.prisma.user_match.findUnique({
+      where: { id },
+    });
+    if (!exists) throw new NotFoundException('User match not found');
+  }
 }

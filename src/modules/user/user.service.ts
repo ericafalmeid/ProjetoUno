@@ -1,17 +1,19 @@
-import {
-  Injectable,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UserPasswordService } from './UserPassword.service';
+import { UserValidatorService } from './UserValidator.service';
 import { user as UserModel } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import { Wrapper } from '../../common/functors/wrapper.functor';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly passwordService: UserPasswordService,
+    private readonly userValidator: UserValidatorService,
+  ) {}
 
   private readonly userPublicSelect = {
     id: true,
@@ -22,21 +24,14 @@ export class UserService {
   };
 
   async create(createUserDto: CreateUserDto) {
-    const existingUser = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ email: createUserDto.email }, { name: createUserDto.name }],
-      },
-    });
+    await this.userValidator.ensureUniqueEmailAndName(
+      createUserDto.email,
+      createUserDto.name,
+    );
 
-    if (existingUser) {
-      if (existingUser.email === createUserDto.email) {
-        throw new ConflictException('A user with this email already exists.');
-      }
-      if (existingUser.name === createUserDto.name) {
-        throw new ConflictException('A user with this name already exists.');
-      }
-    }
-    const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
+    const hashedPassword = await this.passwordService.hash(
+      createUserDto.password,
+    );
 
     const newUser = await this.prisma.user.create({
       data: {
@@ -46,10 +41,14 @@ export class UserService {
       select: this.userPublicSelect,
     });
 
-    return {
+    const userWrapper = new Wrapper(newUser);
+
+    const userResponse = userWrapper.map((user) => ({
       message: 'User registered successfully',
-      user: newUser,
-    };
+      user: user,
+    }));
+
+    return userResponse.getValue();
   }
 
   async findByName(name: string): Promise<UserModel | null> {
@@ -63,24 +62,16 @@ export class UserService {
   }
 
   async findOne(id: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: this.userPublicSelect,
-    });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-    return user;
+    return this.userValidator.existsOrFail(id);
   }
 
   async update(id: string, updateUserDto: UpdateUserDto) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    await this.userValidator.existsOrFail(id);
 
     if (updateUserDto.password) {
-      updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
+      updateUserDto.password = await this.passwordService.hash(
+        updateUserDto.password,
+      );
     }
 
     return this.prisma.user.update({
@@ -91,11 +82,7 @@ export class UserService {
   }
 
   async remove(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
+    await this.userValidator.existsOrFail(id);
     await this.prisma.user.delete({ where: { id } });
     return { message: 'User deleted successfully' };
   }

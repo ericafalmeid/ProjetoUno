@@ -4,4 +4,3 @@ export class DrawCardDto {
   @IsString()
   userId: string;
 }
-

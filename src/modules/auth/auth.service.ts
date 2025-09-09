@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -8,9 +8,10 @@ type ValidatedUser = Omit<UserModel, 'password'>;
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   constructor(
-    private userService: UserService,
-    private jwtService: JwtService,
+    private readonly userService: UserService,
+    private readonly jwtService: JwtService,
   ) {}
 
   async validateUser(
@@ -31,5 +32,42 @@ export class AuthService {
     return {
       access_token: this.jwtService.sign(payload),
     };
+  }
+
+  extractTokenFromHeader(authHeader: string): string | null {
+    if (authHeader?.startsWith('Bearer ')) {
+      return authHeader.split(' ')[1];
+    }
+    return null;
+  }
+
+  validateToken(token: string) {
+    try {
+      this.jwtService.verify(token);
+      return true;
+    } catch (error) {
+      this.logger.error(`Error validating token: ${error}`);
+      return false;
+    }
+  }
+
+  getUserIdFromToken(token: string): string | null {
+    if (!token) return null;
+    const payload: object = this.jwtService.decode(token);
+
+    if (!payload || !('sub' in payload)) {
+      return null;
+    }
+
+    return String(payload.sub);
+  }
+
+  getUserIdFromHeader(authHeader: string): string | null {
+    const token = this.extractTokenFromHeader(authHeader);
+    if (!token || !this.validateToken(token)) {
+      return null;
+    }
+
+    return this.getUserIdFromToken(token);
   }
 }

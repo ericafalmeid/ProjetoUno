@@ -3,8 +3,6 @@ import { MatchModule } from '../match.module';
 import { MatchService } from '../match.service';
 import { MatchController } from '../match.controller';
 import { MatchRepository } from '../match.repository';
-import { CardModule } from '../../card/card.module';
-import { PrismaModule } from '../../../database/prisma.module';
 
 describe('MatchModule', () => {
   let module: TestingModule;

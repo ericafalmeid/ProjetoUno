@@ -15,14 +15,14 @@ describe('CardService', () => {
       const expectedKey = 'RED_0';
       const actualKey = cardService.getCardKeyById(cardId);
 
-      expect(actualKey).toBe(expectedKey);
+      expect(actualKey.getOrElse('')).toBe(expectedKey);
     });
 
     it('should return undefined when given an invalid id', () => {
       const cardId = 999;
       const actualKey = cardService.getCardKeyById(cardId);
 
-      expect(actualKey).toBeUndefined();
+      expect(actualKey.getOrElse('')).toEqual('');
     });
   });
 
@@ -32,14 +32,16 @@ describe('CardService', () => {
       const expectedCard = CARDS.RED_0;
       const actualCard = cardService.getCardValueById(cardId);
 
-      expect(actualCard).toEqual(expectedCard);
+      expect(actualCard.getOrElse(new Card(0, 0, null))).toEqual(expectedCard);
     });
 
     it('should return undefined when given an invalid id', () => {
       const cardId = 999;
       const actualCard = cardService.getCardValueById(cardId);
 
-      expect(actualCard).toBeUndefined();
+      expect(actualCard.getOrElse(new Card(0, 0, null))).toEqual(
+        new Card(0, 0, null),
+      );
     });
   });
 

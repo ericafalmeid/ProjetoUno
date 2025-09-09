@@ -1,4 +1,4 @@
-import { Card } from "../card/card.model";
+import { Card } from '../card/card.model';
 
 export interface Match {
   hands: any;
@@ -28,15 +28,15 @@ export interface Player {
 }
 
 export enum MatchStatus {
-  WAITING = "WAITING",
-  IN_PROGRESS = "IN_PROGRESS",
-  FINISHED = "FINISHED",
-  CANCELED = "CANCELED",
+  WAITING = 'WAITING',
+  IN_PROGRESS = 'IN_PROGRESS',
+  FINISHED = 'FINISHED',
+  CANCELED = 'CANCELED',
 }
 
 export enum PlayDirection {
-  CLOCKWISE = "CLOCKWISE",
-  COUNTER_CLOCKWISE = "COUNTER_CLOCKWISE",
+  CLOCKWISE = 'CLOCKWISE',
+  COUNTER_CLOCKWISE = 'COUNTER_CLOCKWISE',
 }
 
 export interface CardEffect {
@@ -46,6 +46,11 @@ export interface CardEffect {
   chooseColor?: boolean;
 }
 
-
+export interface GameAction {
+  player: string;
+  action: string;
+  card?: Card;
+  timestamp: Date;
+}
 
 export { Card };

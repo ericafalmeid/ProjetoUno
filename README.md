@@ -149,6 +149,11 @@ npx prisma migrate dev
 # Generate Prisma client
 npx prisma generate
 ```
+### Code Formatting
+```bash
+# Formats the code
+npm run format
+```
 
 ### Running Locally
 ```bash

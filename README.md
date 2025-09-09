@@ -1,98 +1,185 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Juno
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+**A backend API for the UNO card game.**
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Table of Contents
+- [Project Description](#-project-description)
+- [Problem It Solves](#-problem-it-solves)
+- [Value Proposition](#-value-proposition)
+- [Target Audience](#-target-audience)
+- [Technologies and Architecture](#-technologies-and-architecture)
+  - [Backend](#backend)
+  - [Frontend](#frontend)
+  - [Database](#database)
+  - [Infrastructure](#infrastructure)
+  - [Security](#security)
+  - [Testing](#testing)
+- [REST API](#-rest-api)
+- [Installation and Local Setup Guide](#-installation-and-local-setup-guide)
+- [Quick Start](#-quick-start)
+- [Request Examples](#-request-examples)
+- [Postman Collection](#-postman-collection)
+- [Contributors](#-contributors)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+---
 
-## Project setup
+## Project Description
+**Juno** is a backend API developed for the **UNO** game, built with **NestJS**, **Prisma**, and **PostgreSQL**.  
+The project is **finished** and provides a scalable, organized, and ready-to-use foundation for games and educational applications.
 
-```bash
-$ npm install
+---
+
+## Problem It Solves
+There was no robust, organized, and scalable backend implementation for the UNO game, making it difficult to develop interactive and collaborative applications.
+
+---
+
+## Value Proposition
+Allow players to create, manage, and participate in UNO matches through a **robust** and modern API.
+
+---
+
+## Target Audience
+- Backend developers who want to study best practices.  
+- Teachers and evaluators in programming courses.  
+- Players interested in contributing to the project.  
+
+---
+
+## Technologies and Architecture
+
+### Backend
+- **Language:** TypeScript  
+- **Framework:** NestJS  
+- **Key Libraries:** Prisma, JWT, Class-Validator, Docker  
+- **Architecture Style:** Modular REST API with NestJS  
+
+### Frontend
+- **Not applicable** (backend-only project)  
+
+### Database
+- **Database:** PostgreSQL  
+- **ORM:** Prisma ORM  
+- **Migrations:** Prisma Migrate  
+
+### Infrastructure
+- **Containerization:** Docker  
+- **Orchestration:** Docker Compose  
+
+### Security
+- **Authentication:** JWT (JSON Web Tokens)  
+- **Permission Control:** player-based actions  
+- **Secrets Management:** `.env`  
+
+### Testing
+- **Frameworks:** Jest, Supertest  
+- **Coverage:** 70.73%  
+- **Run tests:**  
+  ```bash
+  npm run test
+  ```
+
+---
+
+## REST API
+- **Base URL:** `http://localhost:3000/api`  
+- **Authentication:** `Bearer <JWT>`  
+
+### Main Endpoints
+
+#### User Registration
+- **POST** `/auth/register`  
+- **Request:**  
+  ```json
+  { "email": "player@email.com", "password": "123456" }
+  ```
+- **Response:**  
+  ```json
+  { "id": 1, "email": "player@email.com" }
+  ```
+- **Status Codes:** 201, 400, 409  
+
+#### Match Creation
+- **POST** `/matches`  
+- **Request:**  
+  ```json
+  { "title": "Friends Match", "maxPlayers": 4 }
+  ```
+- **Response:**  
+  ```json
+  { "id": 1, "title": "Friends Match", "status": "waiting" }
+  ```
+- **Status Codes:** 201, 400, 401  
+
+---
+
+## Installation and Local Setup Guide
+
+### Prerequisites
+- Node.js 20  
+- NestJS CLI  
+- PostgreSQL 16  
+- Docker (optional)  
+- Prisma CLI  
+
+### Environment Variables (`.env`)
+```env
+PORT=3000
+DATABASE_URL=postgresql://user:pass@localhost:5432/juno?schema=public
+JWT_SECRET=super-secret-key
 ```
 
-## Compile and run the project
-
+### Installation Steps
 ```bash
-# development
-$ npm run start
+# Clone the repository
+git clone https://github.com/your-org/juno.git
+cd juno
 
-# watch mode
-$ npm run start:dev
+# Install dependencies
+npm install
 
-# production mode
-$ npm run start:prod
+# Configure .env
+cp .env.example .env
+
+# Apply migrations
+npx prisma migrate dev
+
+# Generate Prisma client
+npx prisma generate
 ```
 
-## Run tests
-
+### Running Locally
 ```bash
-# unit tests
-$ npm run test
+# Development mode
+npm run start:dev
 
-# e2e tests
-$ npm run test:e2e
+# Or with Docker
+docker compose up --build
+```
+---
 
-# test coverage
-$ npm run test:cov
+## Quick Start
+1. Register a new user  
+2. Log in and obtain a JWT token  
+3. Create or join a match  
+4. Play following the official UNO rules  
+
+---
+
+## Request Examples
+
+### Login via cURL
+```bash
+curl -X POST http://localhost:3000/api/auth/login   -d '{"email":"player@email.com","password":"123456"}'   -H "Content-Type: application/json"
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Contributors
+**Juno Team**:
+- **Samuel** – Backend Developer  
+- **Erica** – Backend Developer  
+- **Eugenio** – Backend Developer  
+- **Akyssa** – Backend Developer  

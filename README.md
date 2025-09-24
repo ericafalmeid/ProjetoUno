@@ -188,3 +188,5 @@ curl -X POST http://localhost:3000/api/auth/login   -d '{"email":"player@email.c
 - **Erica** – Backend Developer  
 - **Eugenio** – Backend Developer  
 - **Akyssa** – Backend Developer  
+
+f
